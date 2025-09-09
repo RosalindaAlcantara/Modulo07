@@ -1,0 +1,79 @@
+package mx.com.qtx.gstevt.apiweb;
+
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import java.time.LocalDateTime;
+import java.time.Month;
+
+import org.junit.jupiter.api.Test;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
+import org.springframework.http.MediaType;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.MvcResult;
+
+import mx.com.qtx.gstevt.entidades.Evento;
+import mx.com.qtx.gstevt.servicios.ServicioOrganizacion;
+
+@WebMvcTest(controllers = ApiEventos.class)
+class ApiEventosTest {
+	
+	private static Logger bitacora = LoggerFactory.getLogger(ApiEventosTest.class);
+	
+	@Autowired
+	private MockMvc cteWebMock;
+
+	@MockitoBean
+	IServicioEventos servicioNegocio;
+	
+	@MockitoBean
+	ServicioOrganizacion servOrg;
+	
+	
+	@Test
+	void testGetEventoXID() throws Exception {
+		//Dados
+		Evento evento = new Evento("Cumple de Alex","Fiesta de traje", 
+                LocalDateTime.of(2026, Month.JANUARY, 11, 21, 0),
+                LocalDateTime.of(2026, Month.JANUARY, 11, 22, 4),
+                "Casa del tal Alex","Personal",true
+                );
+        evento.setId(55L);
+        String URI = "/eventos/" + evento.getId();
+        when(servicioNegocio.recuperarEvento(evento.getId())).thenReturn(evento);
+		
+		//Cuando
+		try {
+			MvcResult respuesta = this.cteWebMock.perform( get(URI).accept(MediaType.APPLICATION_JSON))
+			//Entonces
+			.andExpectAll( status().isOk())
+			.andExpect( content().contentType(MediaType.APPLICATION_JSON))
+			.andReturn();
+			
+			String respStr = respuesta.getResponse().getContentAsString();
+			assertTrue(respStr.contains(evento.getDescripcion()));
+		}
+		catch(Exception ex) {
+			bitacora.error(ex.getClass().getName() + ":" + ex.getMessage());
+			throw ex;
+		}
+	}
+
+	@Test
+	void testGetEventos() {
+		fail("Not yet implemented");
+	}
+
+	@Test
+	void testInsertarEvento() {
+		fail("Not yet implemented");
+	}
+
+}

@@ -1,0 +1,120 @@
+package mx.com.qtx.gstevt.apiweb;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.api.Assertions.*;
+
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.context.SpringBootTest.WebEnvironment;
+import org.springframework.http.MediaType;
+import org.springframework.test.web.reactive.server.EntityExchangeResult;
+import org.springframework.test.web.reactive.server.WebTestClient;
+
+@SpringBootTest(webEnvironment = WebEnvironment.DEFINED_PORT)
+class ApiEventos_Basica_Test {
+	private static WebTestClient client;
+	   private static String URL = "http://localhost:8080/eventos";
+
+	   @BeforeAll
+	   static void inicializarClienteWeb() {
+	      client = WebTestClient.bindToServer()
+	                            .baseUrl(URL)
+	                            .build();
+	   }
+
+	   @Test
+	   void testGetEventoXID() {
+	       // Dados
+	       int numEvento = 3;
+	       String urlEspecifica = URL + "/" + numEvento;
+	       
+	       // Cuando
+	       EntityExchangeResult<String> bodyRespuesta = 
+	           client.get().uri(urlEspecifica)
+	                 .accept(MediaType.APPLICATION_JSON)
+	                 .exchange()
+	       // Entonces
+	                 .expectStatus().isOk()
+	                 .expectHeader().contentType(MediaType.APPLICATION_JSON)
+	                 .expectBody(String.class).returnResult();
+	       
+	       String cadBodyRespuesta = bodyRespuesta.getResponseBody();
+	       assertThat(cadBodyRespuesta).isNotEmpty()
+	                                   .hasSizeGreaterThan(20)
+	                                   .contains("\"id\":" + numEvento)
+	                                   .contains("\"titulo\"")
+	                                   .contains("\"descripcion\"")
+	                                   .contains("\"fechaHoraInicio\"")
+	                                   .contains("\"fechaHoraFin\"")	                          
+	                                   .contains("\"categoria\"");
+	       
+	       System.out.println("Respuesta del evento específico: " + cadBodyRespuesta);
+	   }
+
+	@Test
+	void testGetRespEventoXID() {
+		fail("Not yet implemented");
+	}
+
+	@Test
+	void testGetEventos() {
+		//Dados
+		
+		//Cuando
+		EntityExchangeResult<String> bodyRespuesta = 
+			  client.get().accept(MediaType.APPLICATION_JSON)
+		            .exchange()
+		//Entonces
+		            .expectStatus().isOk()
+		            .expectHeader().contentType(MediaType.APPLICATION_JSON)
+		            .expectBody(String.class).returnResult();
+		
+		String cadBodyRespuesta = bodyRespuesta.getResponseBody();
+		assertThat(cadBodyRespuesta).isNotEmpty()
+		                            .hasSizeGreaterThan(20);
+		assertTrue(cadBodyRespuesta.contains("{"));
+	}
+
+
+@Test
+void testInsertarEvento() {
+    // Dados
+    String jsonEvento = """
+    {
+        "nombre": "Conferencia de Tecnología",
+        "titulo": "Evento sobre las últimas tendencias tecnológicas",
+        "fechaHoraInicio": "2024-12-20T09:00:00",
+        "fechaHoraFin": "2024-12-20T17:00:00",
+        "categoria": "Profesional"
+    }
+    """;
+    
+    // Cuando
+    EntityExchangeResult<String> bodyRespuesta = 
+        client.post().uri(URL)
+              .contentType(MediaType.APPLICATION_JSON)
+              .accept(MediaType.APPLICATION_JSON)
+              .bodyValue(jsonEvento)
+              .exchange()
+    // Entonces
+              .expectStatus().isCreated()
+              .expectHeader().contentType(MediaType.APPLICATION_JSON)
+              .expectBody(String.class).returnResult();
+    
+    String cadBodyRespuesta = bodyRespuesta.getResponseBody();
+    assertThat(cadBodyRespuesta).isNotEmpty()
+                                .hasSizeGreaterThan(20)
+                                .contains("\"evento\"")
+                                .contains("\"Conferencia de Tecnología\"")
+                                .contains("\"Profesional\"");
+    
+    System.out.println("Respuesta de inserción: " + cadBodyRespuesta);
+}
+
+	@Test
+	void testGetParaProbarLlamadoOtroMicro() {
+		fail("Not yet implemented");
+	}
+
+}

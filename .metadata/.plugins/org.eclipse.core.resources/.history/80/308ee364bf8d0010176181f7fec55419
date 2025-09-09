@@ -1,0 +1,138 @@
+package mx.com.qtx.gstevt.apiweb;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.api.Assertions.*;
+
+import java.time.LocalDateTime;
+import java.time.Month;
+
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.context.SpringBootTest.WebEnvironment;
+import org.springframework.http.MediaType;
+import org.springframework.test.web.reactive.server.EntityExchangeResult;
+import org.springframework.test.web.reactive.server.WebTestClient;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.SerializationFeature;
+import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
+
+import mx.com.qtx.gstevt.entidades.Evento;
+
+@SpringBootTest(webEnvironment = WebEnvironment.DEFINED_PORT)
+class ApiEventos_Basica_Test {
+	private static WebTestClient client;
+	   private static String URL = "http://localhost:8080/eventos";
+
+	   @BeforeAll
+	   static void inicializarClienteWeb() {
+	      client = WebTestClient.bindToServer()
+	                            .baseUrl(URL)
+	                            .build();
+	   }
+
+	   @Test
+	   void testGetEventoXID() {
+	       // Dados
+	       int numEvento = 3;
+	       String urlEspecifica = URL + "/" + numEvento;
+	       
+	       // Cuando
+	       EntityExchangeResult<String> bodyRespuesta = 
+	           client.get().uri(urlEspecifica)
+	                 .accept(MediaType.APPLICATION_JSON)
+	                 .exchange()
+	       // Entonces
+	                 .expectStatus().isOk()
+	                 .expectHeader().contentType(MediaType.APPLICATION_JSON)
+	                 .expectBody(String.class).returnResult();
+	       
+	       String cadBodyRespuesta = bodyRespuesta.getResponseBody();
+	       assertThat(cadBodyRespuesta).isNotEmpty()
+	                                   .hasSizeGreaterThan(20)
+	                                   .contains("\"id\":" + numEvento)
+	                                   .contains("\"titulo\"")
+	                                   .contains("\"descripcion\"")
+	                                   .contains("\"fechaHoraInicio\"")
+	                                   .contains("\"fechaHoraFin\"")	                          
+	                                   .contains("\"categoria\"");
+	       
+	       System.out.println("Respuesta del evento específico: " + cadBodyRespuesta);
+	   }
+
+	@Test
+	void testGetRespEventoXID() {
+		fail("Not yet implemented");
+	}
+
+	@Test
+	void testGetEventos() {
+		//Dados
+		
+		//Cuando
+		EntityExchangeResult<String> bodyRespuesta = 
+			  client.get().accept(MediaType.APPLICATION_JSON)
+		            .exchange()
+		//Entonces
+		            .expectStatus().isOk()
+		            .expectHeader().contentType(MediaType.APPLICATION_JSON)
+		            .expectBody(String.class).returnResult();
+		
+		String cadBodyRespuesta = bodyRespuesta.getResponseBody();
+		assertThat(cadBodyRespuesta).isNotEmpty()
+		                            .hasSizeGreaterThan(20);
+		assertTrue(cadBodyRespuesta.contains("{"));
+	}
+
+
+	@Test
+	void testInsertarEvento() {
+	    try {
+	        // Dados - Crear evento con LocalDateTime
+	        Evento evento = new Evento("Conferencia de Tecnología", 
+	                                  "Evento sobre las últimas tendencias tecnológicas", 
+	                                  LocalDateTime.of(2026, Month.DECEMBER, 20, 9, 0),
+	                                  LocalDateTime.of(2026, Month.DECEMBER, 20, 17, 0),
+	                                  "Centro de Convenciones", "Profesional", true);
+	        evento.setId(0L);
+	        
+	        // Configurar ObjectMapper para manejar LocalDateTime
+	        ObjectMapper objectMapper = new ObjectMapper();
+	        objectMapper.registerModule(new JavaTimeModule());
+	        objectMapper.disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS);
+	        
+	        String jsonEvento = objectMapper.writeValueAsString(evento);
+	        
+	        // Cuando
+	        EntityExchangeResult<String> bodyRespuesta = 
+	            client.post().uri(URL)
+	                  .contentType(MediaType.APPLICATION_JSON)
+	                  .accept(MediaType.APPLICATION_JSON)
+	                  .bodyValue(jsonEvento)
+	                  .exchange()
+	        // Entonces
+	                  .expectStatus().isCreated()
+	                  .expectHeader().contentType(MediaType.APPLICATION_JSON)
+	                  .expectBody(String.class)
+	                  .returnResult();
+	        
+	        String cadBodyRespuesta = bodyRespuesta.getResponseBody();
+	        assertThat(cadBodyRespuesta).isNotEmpty()
+	                                    .hasSizeGreaterThan(20);
+	        
+	        System.out.println("Respuesta de inserción: " + cadBodyRespuesta);
+	        
+	    } catch (Exception e) {
+	        System.out.println("Error en la prueba: " + e.getMessage());
+	        // Si falla por formato de fecha, probamos un enfoque diferente
+	        //testInsertarEventoFormatoSimple();
+	    }
+	}
+
+	@Test
+	void testGetParaProbarLlamadoOtroMicro() {
+		fail("Not yet implemented");
+	}
+
+}

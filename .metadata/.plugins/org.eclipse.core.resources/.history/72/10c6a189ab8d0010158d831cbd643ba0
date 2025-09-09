@@ -1,0 +1,134 @@
+package mx.com.qtx.gstevt.apiweb;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.api.Assertions.*;
+
+import java.time.LocalDateTime;
+import java.time.Month;
+
+import org.junit.jupiter.api.Disabled;
+import org.junit.jupiter.api.Test;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.reactive.AutoConfigureWebTestClient;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.context.SpringBootTest.WebEnvironment;
+import org.springframework.http.MediaType;
+import org.springframework.test.web.reactive.server.EntityExchangeResult;
+import org.springframework.test.web.reactive.server.WebTestClient;
+
+import mx.com.qtx.gstevt.entidades.Evento;
+
+@SpringBootTest(webEnvironment = WebEnvironment.DEFINED_PORT)
+@AutoConfigureWebTestClient
+class ApiEventos_IntegracionTest {
+	
+	private static String URL_BASE = "/eventos";
+	private static Logger bitacora = LoggerFactory.getLogger(ApiEventos_IntegracionTest.class);
+	
+	@Test
+	void testGetEventoXID(@Autowired WebTestClient clienteWeb) {
+		assertTrue(clienteWeb != null);
+		
+		//Dados
+		int numEvento = 3;
+		String url = URL_BASE + "/" + numEvento;
+		
+		//Cuando
+		EntityExchangeResult<String> contenidoRespuesta =
+		clienteWeb.get().uri(url)
+		                .accept(MediaType.APPLICATION_JSON)
+		                .exchange()
+		//Entonces
+		                .expectStatus().isOk()
+		                .expectHeader().contentType(MediaType.APPLICATION_JSON)
+		                .expectBody(String.class)
+		                .returnResult();
+		
+		String cadRespuesta = contenidoRespuesta.getResponseBody();
+		assertThat(cadRespuesta).isNotNull()
+		                        .isNotBlank()
+		                        .startsWith("{")
+		                        .endsWith("}")
+		                        .hasSizeGreaterThan(20);
+		
+		bitacora.info(cadRespuesta);
+	}
+	
+	@Test
+	void testGetEventoXID_Json(@Autowired WebTestClient clienteWeb) {
+		assertTrue(clienteWeb != null);
+		
+		//Dados
+		int numEvento = 3;
+		String url = URL_BASE + "/" + numEvento;
+		
+		//Cuando
+		clienteWeb.get().uri(url)
+		                .accept(MediaType.APPLICATION_JSON)
+		                .exchange()
+		//Entonces
+		                .expectStatus().isOk()
+		                .expectHeader().contentType(MediaType.APPLICATION_JSON)
+		                .expectBody().jsonPath("$.id").isEqualTo(numEvento + "")
+		                             .jsonPath("$.categoria").isNotEmpty()
+		                .consumeWith(body -> bitacora.info("Body:" + body));
+				
+	}
+
+	@Test
+	@Disabled
+	void testGetRespEventoXID() {
+		fail("Not yet implemented");
+	}
+
+	@Test
+	void testGetEventos(@Autowired WebTestClient clienteWeb) {
+		
+		assertTrue(clienteWeb != null);
+		
+		//Dados
+		
+		//Cuando
+		EntityExchangeResult<String> contenidoRespuesta =
+		clienteWeb.get().uri(URL_BASE)
+		                .accept(MediaType.APPLICATION_JSON)
+		                .exchange()
+		//Entonces
+		                .expectStatus().isOk()
+		                .expectHeader().contentType(MediaType.APPLICATION_JSON)
+		                .expectBody(String.class)
+		                .returnResult();
+		
+		String cadRespuesta = contenidoRespuesta.getResponseBody();
+		assertThat(cadRespuesta).isNotNull()
+		                        .isNotBlank().contains("[")
+		                        .hasSizeGreaterThan(1);
+	}
+
+	@Test
+	void testInsertarEvento(@Autowired WebTestClient clienteWeb) {
+		//Dados
+		Evento evento = new Evento("Cumple de Alex","Fiesta de traje", 
+				                   LocalDateTime.of(2026, Month.JANUARY, 11, 21, 0),
+				                   LocalDateTime.of(2026, Month.JANUARY, 11, 22, 4),
+				                   "Casa del tal Alex","Personal",true
+				                   );
+		evento.setId(0L);
+		//Cuando
+		
+		clienteWeb.post().uri(URL_BASE)
+		                 .accept(MediaType.APPLICATION_JSON)
+		                 .contentType(MediaType.APPLICATION_JSON)
+		                 .bodyValue(evento.toJson().toString())
+		                 .exchange()
+		//Entonces
+			                .expectStatus().isCreated()
+			                .expectHeader().contentType(MediaType.APPLICATION_JSON)
+			                .expectBody().jsonPath("$.evento.id").isNumber()
+			                             .jsonPath("$.evento.categoria").isNotEmpty()
+			                .consumeWith(body -> bitacora.info("Body:" + body));
+	}
+
+}
